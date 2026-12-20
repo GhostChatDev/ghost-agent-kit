@@ -9,5 +9,6 @@ declare module "node:fs" {
 }
 declare module "node:path" {
   export function resolve(...parts: string[]): string;
+  export function dirname(path: string): string;
   export const sep: string;
 }

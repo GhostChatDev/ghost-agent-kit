@@ -1,18 +1,29 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import type { ChatMessage, RunResult, Session } from "./types.js";
 
 // A chat session that lives in one JSON file. Same shape as memorySession.
 // A missing file starts empty; a broken file gives a clear error, not a crash.
-export function fileSession(path: string): Session {
-  const messages = readMessages(path);
+// fileSession(path) refuses ".." in the path and creates the parent folder.
+// fileSession(dir, name) also locks the file inside dir.
+export function fileSession(path: string, name?: string): Session {
+  const file = name === undefined ? plainPath(path) : insideDir(path, name);
+  const messages = readMessages(file);
   return {
     messages,
     add(message) {
       messages.push(message);
-      writeFileSync(path, JSON.stringify(messages, null, 2));
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(messages, null, 2));
     }
   };
+}
+
+function plainPath(path: string): string {
+  if (path.split(/[\\/]/).includes("..")) {
+    throw new Error("Refused path outside the folder: " + path);
+  }
+  return path;
 }
 
 function readMessages(path: string): ChatMessage[] {
@@ -50,12 +61,13 @@ export function loadTrace(dir: string, runId: string): RunResult {
 }
 
 function insideDir(dir: string, name: string): string {
-  const base = resolve(dir);
-  const file = resolve(base, name);
-  if (file !== base && !file.startsWith(base + sep)) {
+  // Only a plain file name: no sub-folders, no "..", no absolute paths.
+  if (!name || name === "." || name === ".." || /[\\/]/.test(name)) {
     throw new Error("Refused path outside the folder: " + name);
   }
-  if (file === base) {
+  const base = resolve(dir);
+  const file = resolve(base, name);
+  if (!file.startsWith(base + sep)) {
     throw new Error("Refused path outside the folder: " + name);
   }
   return file;

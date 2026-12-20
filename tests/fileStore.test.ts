@@ -68,6 +68,30 @@ describe("file store", () => {
     expect(loadTrace(dir, "good-id")).toEqual(good);
   });
 
+  it("fileSession creates a missing parent folder before the first add", () => {
+    const path = join(tempDir(), "data", "chat.json");
+    const session = fileSession(path);
+    session.add({ role: "user", content: "first" });
+    expect(fileSession(path).messages).toEqual([{ role: "user", content: "first" }]);
+  });
+
+  it("fileSession refuses a file name that escapes its folder", () => {
+    const path = join(tempDir(), "chat.json");
+    expect(() => fileSession(path, "../../evil.json")).toThrow("Refused path outside the folder");
+    const session = fileSession(path, "chat.json");
+    session.add({ role: "user", content: "ok" });
+    expect(fileSession(path, "chat.json").messages).toEqual([{ role: "user", content: "ok" }]);
+  });
+
+  it("a runId with a sub-folder gets a clear refusal, not a raw file error", () => {
+    const dir = tempDir();
+    const result: RunResult = {
+      ok: true, text: "x", workerId: "w", steps: [], stoppedBy: "answer", runId: "team/run1", totalMs: 0
+    };
+    expect(() => saveTrace(dir, result)).toThrow("Refused path outside the folder");
+    expect(() => loadTrace(dir, "team/run1")).toThrow("Refused path outside the folder");
+  });
+
   it("fileSession and memorySession share the same shape", () => {
     const path = join(tempDir(), "s.json");
     const file = fileSession(path);
