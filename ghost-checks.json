@@ -10,5 +10,19 @@
   {"item":4,"for":"a visitor can load their own report.json and see it next to the baseline","steps":[
     {"upload":"notes.json","with":"{\"hello\":1}"},
     {"see":"isn't a benchmark report"}
+  ]},
+  {"item":1,"for":"Viewer page uses the same Ghost Code theme with a working back link","steps":[
+    {"go":"/viewer/"},
+    {"see":"Run trace"},
+    {"click":"Load sample"},
+    {"see":"picked worker billing"},
+    {"see":"8 steps"},
+    {"shot":"viewer with sample"},
+    {"click":"← ghost-agent-kit"},
+    {"see":"A team of AI workers, in one small kit."}
+  ]},
+  {"item":3,"for":"home page lists merged PRs","steps":[
+    {"see":"Built step by step by Ghost Code"},
+    {"see":"#5"}
   ]}
 ]}

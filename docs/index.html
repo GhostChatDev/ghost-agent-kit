@@ -108,9 +108,12 @@
   <section aria-labelledby="built">
     <h2 id="built">Built step by step by Ghost Code</h2>
     <p>Every change came in as a pull request, checked by tests before merge:</p>
-    <ul>
+    <p class="msg" id="proof-status" role="status">Showing the saved list. Checking GitHub for the live one…</p>
+    <ul id="proof-list">
       <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/2">#2: setup, run loop, tools, sessions, traces, viewer and release 0.1.0</a></li>
       <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/3">#3: five reviewer fixes and the fixed benchmark track</a></li>
+      <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/4">#4: the one-page site and its benchmark report</a></li>
+      <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/5">#5: Ghost Code theme, live benchmark and compare panel</a></li>
     </ul>
   </section>
 
@@ -164,7 +167,7 @@ npm run bench -- --live --agent "My Agent"   # writes benchmark/report-my-agent.
 
   <section aria-labelledby="trace">
     <h2 id="trace">Trace viewer</h2>
-    <p>See a run as one row per step: model call, tool, route, gate and stop, with timing. Open your own trace JSON or load the sample.</p>
+    <p>See a run as one row per step: model call, tool, route, gate and stop, with timing, a summary and a timeline bar. Open your own trace JSON or load the sample.</p>
     <a class="viewer-link" href="viewer/">Open the trace viewer</a>
   </section>
 
@@ -202,6 +205,40 @@ fetch("report.json")
     document.getElementById("bench-rows").innerHTML =
       '<tr><td colspan="5">Could not load report.json. Open the raw report link below.</td></tr>';
   });
+
+// Live proof from GitHub's public API (no key, read only). If it fails or is slow, the saved list stays.
+(function () {
+  var api = "https://api.github.com/repos/GhostChatDev/ghost-agent-kit/";
+  var status = document.getElementById("proof-status");
+  function get(path) {
+    return fetch(api + path, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); });
+  }
+  Promise.all([get("pulls?state=closed&per_page=30"), get("actions/runs?branch=main&per_page=10")])
+    .then(function (out) {
+      var merged = out[0].filter(function (p) { return p.merged_at; })
+        .sort(function (a, b) { return a.number - b.number; });
+      if (!merged.length) throw new Error("no merged pull requests");
+      var list = document.getElementById("proof-list");
+      list.textContent = "";
+      merged.forEach(function (p) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = p.html_url;
+        a.textContent = "#" + p.number + ": " + p.title + " (merged " + p.merged_at.slice(0, 10) + ")";
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+      var runs = out[1].workflow_runs || [];
+      var test = runs.filter(function (r) { return r.name === "test" && r.status === "completed"; })[0];
+      status.className = "msg";
+      status.textContent = merged.length + " merged pull requests, read live from GitHub" +
+        (test ? " · latest test run on main: " + test.conclusion + " (" + test.created_at.slice(0, 10) + ")" : "") + ".";
+    })
+    .catch(function () {
+      status.textContent = "Showing the saved list (GitHub did not answer).";
+    });
+})();
 
 // Compare panel: a report the visitor picks, next to the baseline, by fixture id.
 function isReport(r) {
