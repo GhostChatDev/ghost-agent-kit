@@ -43,6 +43,7 @@ function readMessages(path: string): ChatMessage[] {
 // Saves a run result as <runId>.json inside dir and reads it back equal.
 // Names that would escape dir (like ../x) are refused.
 export function saveTrace(dir: string, result: RunResult): string {
+  if (!result.runId) throw new Error("Refused path outside the folder: (empty runId)");
   const file = insideDir(dir, result.runId + ".json");
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, JSON.stringify(result, null, 2));
@@ -50,6 +51,7 @@ export function saveTrace(dir: string, result: RunResult): string {
 }
 
 export function loadTrace(dir: string, runId: string): RunResult {
+  if (!runId) throw new Error("Refused path outside the folder: (empty runId)");
   const file = insideDir(dir, runId + ".json");
   let parsed: unknown;
   try {

@@ -62,6 +62,9 @@ describe("file store", () => {
     expect(() => saveTrace(dir, result)).toThrow("Refused path outside the folder");
     expect(() => loadTrace(dir, "../evil")).toThrow("Refused path outside the folder");
     expect(() => loadTrace(dir, "a/../../evil")).toThrow("Refused path outside the folder");
+    expect(() => saveTrace(dir, { ...result, runId: "" })).toThrow("Refused path outside the folder");
+    expect(() => loadTrace(dir, "")).toThrow("Refused path outside the folder");
+    expect(() => loadTrace(dir, "/etc/passwd")).toThrow("Refused path outside the folder");
     // a normal save still works after the refusals
     const good = { ...result, runId: "good-id" };
     saveTrace(dir, good);
