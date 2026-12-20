@@ -44,10 +44,12 @@ describe("trace ends with a stop line", () => {
     });
     expect(result.stoppedBy).toBe("gate");
     expect(result.workerId).toBe("b");
-    expect(result.steps[result.steps.length - 1]).toEqual({
+    expect(result.steps[result.steps.length - 1]).toMatchObject({
       kind: "stop",
       workerId: "b",
       detail: "gate"
     });
+    expect(typeof result.steps[result.steps.length - 1]!.at).toBe("number");
+    expect(result.steps[result.steps.length - 1]!.ms).toBe(0);
   });
 });

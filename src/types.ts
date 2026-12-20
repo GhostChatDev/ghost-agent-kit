@@ -69,6 +69,8 @@ export type TraceStep = {
   kind: "model" | "tool" | "route" | "gate" | "stop";
   workerId: string;
   detail: string;
+  at: number;
+  ms: number;
 };
 
 export type StopReason = "answer" | "gate" | "maxSteps" | "error";
@@ -79,6 +81,8 @@ export type RunResult = {
   workerId: string;
   steps: TraceStep[];
   stoppedBy: StopReason;
+  runId: string;
+  totalMs: number;
 };
 
 export type Session = {
@@ -92,4 +96,5 @@ export type RunInput = {
   model: ModelClient;
   maxSteps?: number;
   session?: Session;
+  now?: () => number;
 };
