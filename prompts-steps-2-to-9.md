@@ -139,16 +139,14 @@ and total time. Also fix one known trace bug.
 
 CONTEXT: Repo GhostChatDev/ghost-agent-kit. plan.md has the full plan.
 Read it, then build ONLY step 6. Earlier steps are merged.
-KNOWN BUG from step 1: when an input gate blocks a run, the trace ends
-without a stop line, but README says the trace has a line for every
-stop. The output-gate path already adds one. Fix it the same way and
-prove it with a failing test first. This changes the trace of blocked
-runs by one line; that is intended.
+ALREADY FIXED: the gate stop-line bug from step 1 (a blocked input
+ended the trace without a stop line) was fixed earlier, with tests in
+tests/traceStop.test.ts. Do not fix it again; just keep those tests green.
 
 DO: add at (timestamp) and ms (duration) to each TraceStep, and runId
 and totalMs to RunResult. Allow a clock to be injected so tests are
 deterministic. Write tests in a NEW test file with a fake clock.
-Cover 3 timing cases plus the gate stop-line bug.
+Cover 3 timing cases.
 
 DONE WHEN: the new tests pass, all older tests still pass, and the
 GitHub check is green.

@@ -108,6 +108,6 @@ describe("openAiChat against a local fake server", () => {
     });
     await expect(
       openAiChat({ baseUrl, apiKey: "k", model: "m", timeoutMs: 50 }).complete(input)
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });
