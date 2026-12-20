@@ -1,12 +1,13 @@
 {
   "version": "v0.1",
   "agent": "baseline",
+  "mode": "frozen",
   "runs": [
     {
       "id": "bad-tool-input-recovers",
       "pass": true,
       "steps": 4,
-      "wallMs": 2,
+      "wallMs": 1,
       "score": 250,
       "note": "ok"
     },
@@ -14,7 +15,7 @@
       "id": "direct-answer",
       "pass": true,
       "steps": 1,
-      "wallMs": 0,
+      "wallMs": 1,
       "score": 1000,
       "note": "ok"
     },
@@ -38,7 +39,7 @@
       "id": "route-and-echo",
       "pass": true,
       "steps": 3,
-      "wallMs": 1,
+      "wallMs": 0,
       "score": 333.33,
       "note": "ok"
     }

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { runLoop } from "../src/index.js";
-import type { ModelTurn, RunResult } from "../src/types.js";
+import type { ModelClient, ModelTurn, RunResult } from "../src/types.js";
 import { sampleDesk } from "../examples/desk.js";
 
 // The fixed benchmark track (v0.1). Every model answer is frozen in a JSON file
@@ -29,6 +29,7 @@ export type RunScore = {
 export type Report = {
   version: string;
   agent: string;
+  mode: "frozen" | "live";
   runs: RunScore[];
   passed: number;
   totalScore: number;
@@ -58,20 +59,29 @@ function modelCalls(result: RunResult): number {
   return result.steps.filter((step) => step.kind === "model").length;
 }
 
-async function runOne(fixture: Fixture): Promise<RunScore> {
-  const left = fixture.turns.slice();
+// A live model replaces the frozen answers: the agent really answers each fixture's
+// userText and is judged on the same expectations.
+async function runOne(fixture: Fixture, live?: ModelClient): Promise<RunScore> {
+  const left = live ? [] : fixture.turns.slice();
   const started = Date.now();
-  const result = await runLoop({
-    desk: sampleDesk,
-    userText: fixture.userText,
-    model: {
-      complete() {
-        const next = left.shift();
-        if (!next) throw new Error("Fixture ran out of frozen answers.");
-        return next;
+  let result: RunResult;
+  try {
+    result = await runLoop({
+      desk: sampleDesk,
+      userText: fixture.userText,
+      model: live ?? {
+        complete() {
+          const next = left.shift();
+          if (!next) throw new Error("Fixture ran out of frozen answers.");
+          return next;
+        }
       }
-    }
-  });
+    });
+  } catch (error) {
+    if (!live) throw error;
+    return { id: fixture.id, pass: false, steps: 0, wallMs: Date.now() - started, score: 0,
+      note: "model error: " + (error instanceof Error ? error.message : String(error)) };
+  }
   const wallMs = Date.now() - started;
   const want = fixture.expect;
   const problems: string[] = [];
@@ -111,12 +121,17 @@ export function agentFromArgs(args: string[]): string {
   return DEFAULT_AGENT;
 }
 
-export async function runTrack(fixtures: Fixture[], agent: string = DEFAULT_AGENT): Promise<Report> {
+export async function runTrack(
+  fixtures: Fixture[],
+  agent: string = DEFAULT_AGENT,
+  live?: ModelClient
+): Promise<Report> {
   const runs: RunScore[] = [];
-  for (const fixture of fixtures) runs.push(await runOne(fixture));
+  for (const fixture of fixtures) runs.push(await runOne(fixture, live));
   return {
     version: TRACK_VERSION,
     agent,
+    mode: live ? "live" : "frozen",
     runs,
     passed: runs.filter((run) => run.pass).length,
     totalScore: runs.reduce((sum, run) => sum + run.score, 0)

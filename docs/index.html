@@ -145,8 +145,11 @@ npm run live</code></pre>
 
   <section aria-labelledby="compare">
     <h2 id="compare">Compare your agent</h2>
-    <p>Run the track under your agent's name, then open the file here. It stays in your browser: nothing is uploaded.</p>
-    <pre><code>npm run bench -- --agent "My Agent"   # writes benchmark/report-my-agent.json</code></pre>
+    <p>Your own model answers the same 5 tests for real (you pay your own provider). Then open the file here. It stays in your browser: nothing is uploaded.</p>
+    <pre><code>export OPENAI_BASE_URL="https://your-provider.example/v1"
+export OPENAI_API_KEY="your-key"
+export OPENAI_MODEL="your-model-id"
+npm run bench -- --live --agent "My Agent"   # writes benchmark/report-my-agent.json</code></pre>
     <label class="btn" for="compare-file">Open your report.json
       <input class="file-input" id="compare-file" type="file" accept=".json,application/json">
     </label>
@@ -212,7 +215,13 @@ function cellText(run) {
 }
 function showCompare(mine) {
   var msg = document.getElementById("compare-msg");
-  var base = baseline || { agent: "baseline", runs: [], totalScore: 0 };
+  if (!baseline) {
+    msg.className = "msg error";
+    msg.textContent = "The baseline report hasn't loaded, so there is nothing to compare with yet. Reload the page and try again.";
+    document.getElementById("compare-wrap").hidden = true;
+    return;
+  }
+  var base = baseline;
   var ids = [];
   base.runs.concat(mine.runs).forEach(function (x) { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
   var find = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };

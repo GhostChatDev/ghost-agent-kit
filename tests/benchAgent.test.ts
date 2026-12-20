@@ -17,6 +17,36 @@ describe("benchmark agent name", () => {
     expect(() => agentFromArgs(["--agent="])).toThrow();
   });
 
+  it("a live model is really run: its own answers decide the score", async () => {
+    const fixtures = loadFixtures("tests/fixtures").filter((f) => f.id === "direct-answer");
+    const frozen = await runTrack(fixtures, "baseline");
+    let calls = 0;
+    const live = await runTrack(fixtures, "Alex Bot", {
+      complete() {
+        calls++;
+        return { text: "", toolCalls: [] };
+      }
+    });
+    expect(calls).toBeGreaterThan(0);
+    expect(live.mode).toBe("live");
+    expect(frozen.mode).toBe("frozen");
+    expect(frozen.runs[0].pass).toBe(true);
+    expect(live.runs[0].pass).toBe(false);
+    expect(live.totalScore).toBe(0);
+  });
+
+  it("a live model that throws scores 0 instead of crashing the run", async () => {
+    const fixtures = loadFixtures("tests/fixtures");
+    const report = await runTrack(fixtures, "Alex Bot", {
+      complete() {
+        throw new Error("401 bad key");
+      }
+    });
+    expect(report.runs).toHaveLength(fixtures.length);
+    expect(report.passed).toBe(0);
+    expect(report.runs[0].note).toContain("401 bad key");
+  });
+
   it("puts the agent name in the report", async () => {
     const report = await runTrack(loadFixtures("tests/fixtures"), "Alex Bot");
     expect(report.agent).toBe("Alex Bot");
