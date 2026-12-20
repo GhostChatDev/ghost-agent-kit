@@ -53,7 +53,10 @@
     border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-weight: 600; }
   footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   main { max-width: 880px; }
-  .title-row .badge { margin-left: auto; transition: color .15s, border-color .15s; }
+  .title-row .badge { transition: color .15s, border-color .15s; }
+  @media (min-width: 560px) { .title-row .badge { margin-left: auto; } }
+  section ul { list-style: none; padding-left: 0; }
+  section li a { display: block; }
   .badge:hover, .viewer-link:hover, .btn:hover { border-color: var(--accent); }
   .hero-title { font: 700 30px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 20px 0 10px; }
   .trace { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0 0;
