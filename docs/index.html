@@ -140,6 +140,22 @@ npm run live</code></pre>
     <p><a href="https://github.com/GhostChatDev/ghost-agent-kit/blob/main/benchmark/report.json">Raw benchmark/report.json</a></p>
   </section>
 
+  <section aria-labelledby="compare">
+    <h2 id="compare">Compare your agent</h2>
+    <p>Run the track under your agent's name, then open the file here. It stays in your browser: nothing is uploaded.</p>
+    <pre><code>npm run bench -- --agent "My Agent"   # writes benchmark/report-my-agent.json</code></pre>
+    <label class="btn" for="compare-file">Open your report.json
+      <input class="file-input" id="compare-file" type="file" accept=".json,application/json">
+    </label>
+    <p class="msg" id="compare-msg" role="status">No report opened yet.</p>
+    <div class="table-wrap" id="compare-wrap" hidden>
+      <table>
+        <thead><tr><th scope="col">Fixture</th><th scope="col" class="num" id="compare-base-head">Baseline</th><th scope="col" class="num" id="compare-you-head">You</th></tr></thead>
+        <tbody id="compare-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section aria-labelledby="trace">
     <h2 id="trace">Trace viewer</h2>
     <p>See a run as one row per step: model call, tool, route, gate and stop, with timing. Open your own trace JSON or load the sample.</p>
@@ -151,8 +167,11 @@ npm run live</code></pre>
 <script>
 "use strict";
 // report.json is written next to this page by `npm run bench` (a copy of benchmark/report.json).
+var baseline = null;
 function showReport(r) {
+  baseline = r;
   var rows = document.getElementById("bench-rows");
+  rows.textContent = "";
   r.runs.forEach(function (run) {
     var tr = document.createElement("tr");
     var cells = [run.id, run.pass ? "✓ pass" : "✗ fail", run.steps, run.wallMs, run.score];
@@ -177,6 +196,59 @@ fetch("report.json")
     document.getElementById("bench-rows").innerHTML =
       '<tr><td colspan="5">Could not load report.json. Open the raw report link below.</td></tr>';
   });
+
+// Compare panel: a report the visitor picks, next to the baseline, by fixture id.
+function isReport(r) {
+  return r && typeof r === "object" && Array.isArray(r.runs) && r.runs.every(function (x) {
+    return x && typeof x.id === "string" && typeof x.score === "number";
+  });
+}
+function cellText(run) {
+  if (!run) return "–";
+  return (run.pass ? "✓ " : "✗ ") + run.score;
+}
+function showCompare(mine) {
+  var msg = document.getElementById("compare-msg");
+  var base = baseline || { agent: "baseline", runs: [], totalScore: 0 };
+  var ids = [];
+  base.runs.concat(mine.runs).forEach(function (x) { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
+  var find = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };
+  var rows = document.getElementById("compare-rows");
+  rows.textContent = "";
+  ids.forEach(function (id) {
+    var tr = document.createElement("tr");
+    [id, cellText(find(base.runs, id)), cellText(find(mine.runs, id))].forEach(function (v, i) {
+      var td = document.createElement("td");
+      td.textContent = v;
+      if (i > 0) td.className = "num";
+      tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+  });
+  var name = mine.agent ? String(mine.agent) : "Your agent";
+  document.getElementById("compare-base-head").textContent = base.agent ? String(base.agent) : "Baseline";
+  document.getElementById("compare-you-head").textContent = name;
+  var yours = mine.runs.reduce(function (s, x) { return s + x.score; }, 0);
+  msg.className = "msg";
+  msg.textContent = name + ": total score " + Math.round(yours * 100) / 100 +
+    " · baseline " + base.totalScore + (mine.version && base.version && mine.version !== base.version
+      ? " · note: track " + mine.version + " vs " + base.version : "");
+  document.getElementById("compare-wrap").hidden = false;
+}
+document.getElementById("compare-file").addEventListener("change", function (e) {
+  var file = e.target.files && e.target.files[0];
+  var msg = document.getElementById("compare-msg");
+  if (!file) return;
+  file.text().then(function (text) {
+    var data = JSON.parse(text);
+    if (!isReport(data)) throw new Error("not a report");
+    showCompare(data);
+  }).catch(function () {
+    msg.className = "msg error";
+    msg.textContent = "That file isn't a benchmark report. Pick a report.json made by npm run bench.";
+    document.getElementById("compare-wrap").hidden = true;
+  });
+});
 </script>
 </body>
 </html>
