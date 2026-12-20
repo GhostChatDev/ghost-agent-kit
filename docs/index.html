@@ -109,7 +109,7 @@
   <section aria-labelledby="built">
     <h2 id="built">Built step by step by Ghost Code</h2>
     <p>Every change came in as a pull request, checked by tests before merge:</p>
-    <p class="msg" id="proof-status" role="status">Showing the saved list. Checking GitHub for the live one…</p>
+    <p class="msg" id="proof-status" role="status">Showing the saved list (merged pull requests as of 2026-12-20). Checking GitHub for the live one…</p>
     <ul id="proof-list">
       <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/2">#2: setup, run loop, tools, sessions, traces, viewer and release 0.1.0</a></li>
       <li><a href="https://github.com/GhostChatDev/ghost-agent-kit/pull/3">#3: five reviewer fixes and the fixed benchmark track</a></li>
@@ -237,7 +237,7 @@ fetch("report.json")
         (test ? " · latest test run on main: " + test.conclusion + " (" + test.created_at.slice(0, 10) + ")" : "") + ".";
     })
     .catch(function () {
-      status.textContent = "Showing the saved list (GitHub did not answer).";
+      status.textContent = "Showing the saved list as of 2026-12-20 (GitHub did not answer).";
     });
 })();
 

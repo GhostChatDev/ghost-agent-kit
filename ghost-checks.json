@@ -23,6 +23,8 @@
   ]},
   {"item":3,"for":"home page lists merged PRs","steps":[
     {"see":"Built step by step by Ghost Code"},
-    {"see":"#5"}
+    {"wait":2000},
+    {"see":"read live from GitHub"},
+    {"see":"(merged 2026-"}
   ]}
 ]}
