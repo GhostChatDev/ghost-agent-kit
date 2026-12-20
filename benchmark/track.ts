@@ -28,6 +28,7 @@ export type RunScore = {
 
 export type Report = {
   version: string;
+  agent: string;
   runs: RunScore[];
   passed: number;
   totalScore: number;
@@ -91,11 +92,31 @@ async function runOne(fixture: Fixture): Promise<RunScore> {
   };
 }
 
-export async function runTrack(fixtures: Fixture[]): Promise<Report> {
+// The agent name shown on the site. "baseline" is the kit's own run.
+export const DEFAULT_AGENT = "baseline";
+
+// Reads `--agent <name>` or `--agent=<name>` from the command line.
+export function agentFromArgs(args: string[]): string {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    let value: string | undefined;
+    if (arg === "--agent") value = args[i + 1];
+    else if (arg.startsWith("--agent=")) value = arg.slice("--agent=".length);
+    else continue;
+    const name = (value ?? "").trim();
+    if (!name || name.startsWith("--")) throw new Error("--agent needs a name, e.g. --agent \"My Agent\"");
+    if (name.length > 60) throw new Error("--agent name is longer than 60 characters");
+    return name;
+  }
+  return DEFAULT_AGENT;
+}
+
+export async function runTrack(fixtures: Fixture[], agent: string = DEFAULT_AGENT): Promise<Report> {
   const runs: RunScore[] = [];
   for (const fixture of fixtures) runs.push(await runOne(fixture));
   return {
     version: TRACK_VERSION,
+    agent,
     runs,
     passed: runs.filter((run) => run.pass).length,
     totalScore: runs.reduce((sum, run) => sum + run.score, 0)

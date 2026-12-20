@@ -1,5 +1,6 @@
 {
   "version": "v0.1",
+  "agent": "baseline",
   "runs": [
     {
       "id": "bad-tool-input-recovers",
@@ -37,7 +38,7 @@
       "id": "route-and-echo",
       "pass": true,
       "steps": 3,
-      "wallMs": 0,
+      "wallMs": 1,
       "score": 333.33,
       "note": "ok"
     }

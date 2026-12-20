@@ -8,13 +8,13 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f6f7f9; --panel: #ffffff; --line: #d5d9e0; --text: #14171c; --muted: #4a525e;
-    --accent: #1f5fd1; --accent-text: #ffffff; --ok: #12763a; --bad: #b3261e;
+    --bg: #f5f7fb; --panel: #ffffff; --line: #d3dae6; --text: #111827; --muted: #4b5567;
+    --accent: #0b6f86; --accent-text: #ffffff; --ok: #12763a; --bad: #b3261e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1216; --panel: #171b21; --line: #2c333d; --text: #e8ebef; --muted: #a3acb8;
-      --accent: #6ea2ff; --accent-text: #0b0e12; --ok: #4cc27a; --bad: #ff7a70;
+      --bg: #0b0f17; --panel: #121826; --line: #243049; --text: #e9eef7; --muted: #9aa7bd;
+      --accent: #4fd1e8; --accent-text: #04121a; --ok: #4cc27a; --bad: #ff7a70;
     }
   }
   * { box-sizing: border-box; }
@@ -52,6 +52,28 @@
   .viewer-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px;
     border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-weight: 600; }
   footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  main { max-width: 880px; }
+  .title-row .badge { margin-left: auto; transition: color .15s, border-color .15s; }
+  .badge:hover, .viewer-link:hover, .btn:hover { border-color: var(--accent); }
+  .hero-title { font: 700 30px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 20px 0 10px; }
+  .trace { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0 0;
+    font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .trace li { margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); }
+  .trace li.end { color: var(--ok); border-color: var(--ok); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } .hero-title { font-size: 36px; } }
+  .card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px; }
+  .card h3 { font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 4px; color: var(--accent); }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  th { color: var(--muted); font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--panel); color: var(--text); font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .btn:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .msg { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .msg.error { color: var(--bad); }
+  .cta, .viewer-link, .btn { transition: border-color .15s, filter .15s; }
+  .cta:hover { filter: brightness(1.1); }
 </style>
 </head>
 <body>
@@ -62,9 +84,23 @@
       <h1>ghost-agent-kit</h1>
       <a class="badge" href="https://ghostchat.tech">Built by Ghost Code</a>
     </div>
-    <p class="lead">A small TypeScript kit for a team of AI workers: tools, handoff between workers, safety gates and a step log, on any OpenAI-compatible chat API.</p>
+    <p class="hero-title">A team of AI workers, in one small kit.</p>
+    <p class="lead">Tools, handoff between workers, safety gates and a step log, on any OpenAI-compatible chat API. Benchmark your own agent and compare it with the baseline.</p>
     <a class="cta" href="https://ghostchat.tech">Try Ghost Code</a>
+    <ol class="trace" aria-label="One run, step by step">
+      <li>model</li><li>tool</li><li>route</li><li>gate</li><li class="end">stop ✓</li>
+    </ol>
   </header>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <div class="grid">
+      <div class="card"><h3>Tools</h3><p>Workers call your functions with checked input. Bad input comes back as an error the model can fix.</p></div>
+      <div class="card"><h3>Handoff</h3><p>A worker routes the job to the right teammate on the desk.</p></div>
+      <div class="card"><h3>Safety gates</h3><p>Answers are checked before they leave, so a secret or a bad reply is blocked.</p></div>
+      <div class="card"><h3>Step log</h3><p>Every model call, tool, route and gate is logged with timing. Open it in the trace viewer.</p></div>
+    </div>
+  </section>
 
   <section aria-labelledby="built">
     <h2 id="built">Built step by step by Ghost Code</h2>
