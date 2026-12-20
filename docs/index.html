@@ -248,9 +248,12 @@ function showCompare(mine) {
   document.getElementById("compare-wrap").hidden = false;
 }
 document.getElementById("compare-file").addEventListener("change", function (e) {
-  var file = e.target.files && e.target.files[0];
+  var input = e.target;
+  var file = input.files && input.files[0];
   var msg = document.getElementById("compare-msg");
   if (!file) return;
+  // Clear the picker so choosing the same (rewritten) file again fires change again.
+  input.value = "";
   file.text().then(function (text) {
     var data = JSON.parse(text);
     if (!isReport(data)) throw new Error("not a report");

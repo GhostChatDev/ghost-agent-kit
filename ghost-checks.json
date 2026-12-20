@@ -3,6 +3,8 @@
     {"see":"Compare your agent"},
     {"upload":"report-alex-bot.json","with":"{\"version\":\"v0.1\",\"agent\":\"Alex Bot\",\"runs\":[{\"id\":\"direct-answer\",\"pass\":true,\"steps\":2,\"wallMs\":1,\"score\":500,\"note\":\"ok\"}],\"passed\":1,\"totalScore\":500}"},
     {"see":"Alex Bot: total score 500"},
+    {"upload":"report-alex-bot.json","with":"{\"version\":\"v0.1\",\"agent\":\"Alex Bot\",\"runs\":[{\"id\":\"direct-answer\",\"pass\":true,\"steps\":1,\"wallMs\":1,\"score\":1000,\"note\":\"ok\"}],\"passed\":1,\"totalScore\":1000}"},
+    {"see":"Alex Bot: total score 1000"},
     {"shot":"compare panel"}
   ]},
   {"item":4,"for":"a visitor can load their own report.json and see it next to the baseline","steps":[
