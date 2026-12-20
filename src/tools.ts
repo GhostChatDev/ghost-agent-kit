@@ -58,7 +58,7 @@ function checkValue(schema: JsonMap, value: unknown, path: string): string | nul
   if (schema.type === "object" || (schema.type === undefined && isPlainObject(value) && schema.properties)) {
     if (isPlainObject(value)) return checkObject(schema, value, path + ".");
   }
-  if (schema.type === "array" && Array.isArray(value)) {
+  if (Array.isArray(value)) {
     const items = schema.items;
     if (items && typeof items === "object" && !Array.isArray(items)) {
       for (let i = 0; i < value.length; i++) {
