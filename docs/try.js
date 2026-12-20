@@ -122,12 +122,20 @@
     $("status").textContent = "Running: step " + shown + " of " + current.steps.length + "…";
   }
 
+  function picked() {
+    var hit = document.querySelector('input[name="job"]:checked');
+    return hit ? hit.value : "refund";
+  }
+
   // ?job=<name> picks the job up front, so a link can open a specific run.
   var wanted = new URLSearchParams(location.search).get("job");
-  if (wanted && JOBS[wanted]) $("job").value = wanted;
+  if (wanted && JOBS[wanted]) {
+    var box = document.querySelector('input[name="job"][value="' + wanted + '"]');
+    if (box) box.checked = true;
+  }
 
   $("run").addEventListener("click", function () {
-    current = api.buildRun($("job").value);
+    current = api.buildRun(picked());
     shown = 0;
     if (timer) clearInterval(timer);
     $("steps").replaceChildren();

@@ -58,7 +58,14 @@
   .k-gate { color: var(--warn); } .k-stop { color: var(--bad); }
   .detail { overflow-wrap: anywhere; }
   .when { grid-column: 2; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .meter { height: 6px; border-radius: 999px; background: var(--line); position: relative; margin-top: 6px; }
+  .jobs { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+  .jobs legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+  .jobs label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; }
+  .jobs label:hover { border-color: var(--accent); }
+  .jobs label:has(input:checked) { border-color: var(--accent); font-weight: 600; }
+  .jobs input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+  .meter { display: block; height: 6px; border-radius: 999px; background: var(--line); position: relative; margin-top: 6px; }
   .meter span { position: absolute; top: 0; height: 6px; border-radius: 999px; background: var(--accent); min-width: 3px; }
   footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 </style>
@@ -71,13 +78,13 @@
 </div>
 <h1>Try a run</h1>
 <p class="lead">Pick a job and press Run. A scripted model plays the workers, so nothing is sent anywhere and it costs nothing. You watch the same steps the kit logs in a real run.</p>
-<div class="bar">
-  <label for="job">Job</label>
-  <select id="job" aria-label="Job">
-    <option value="refund">Refund a $19 order (allowed)</option>
-    <option value="bigrefund">Refund a $480 order (gate blocks it)</option>
-    <option value="secret">Ask for the card number (gate blocks the answer)</option>
-  </select>
+<fieldset class="jobs">
+    <legend>Pick a job</legend>
+    <label><input type="radio" name="job" value="refund" checked> Refund a $19 order (allowed)</label>
+    <label><input type="radio" name="job" value="bigrefund"> Refund a $480 order (gate blocks it)</label>
+    <label><input type="radio" name="job" value="secret"> Ask for the card number (gate blocks the answer)</label>
+  </fieldset>
+  <div class="bar">
   <button id="run" type="button" class="primary">Run</button>
   <button id="skip" type="button" disabled>Show all steps</button>
   <button id="save" type="button" disabled>Download trace JSON</button>
