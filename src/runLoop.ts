@@ -1,21 +1,32 @@
 import { routeName, textOnly, workerIdFromRoute } from "./handoff.js";
+import { makeTrace, type Trace } from "./trace.js";
+import { runToolSafely } from "./tools.js";
 import type {
   ChatMessage,
   ModelTool,
   RunInput,
   RunResult,
-  ToolCall,
-  ToolSpec,
-  TraceStep,
   Worker
 } from "./types.js";
 
 export async function runLoop(input: RunInput): Promise<RunResult> {
+  const trace = makeTrace(input.now ?? Date.now);
   const byId = new Map(input.desk.workers.map((worker) => [worker.id, worker]));
-  const steps: TraceStep[] = [];
+  if (byId.size !== input.desk.workers.length) {
+    const seen = new Set<string>();
+    const dup = input.desk.workers.find((worker) => seen.has(worker.id) || !seen.add(worker.id));
+    return fail("Duplicate worker id " + (dup?.id ?? "?"), input.desk.startId, trace);
+  }
+  for (const worker of input.desk.workers) {
+    for (const id of worker.canRouteTo || []) {
+      if (!byId.has(id)) {
+        return fail("Worker " + worker.id + " routes to missing worker " + id, worker.id, trace);
+      }
+    }
+  }
   const start = byId.get(input.desk.startId);
   if (!start) {
-    return fail("Missing worker " + input.desk.startId, input.desk.startId, steps);
+    return fail("Missing worker " + input.desk.startId, input.desk.startId, trace);
   }
 
   let active = start;
@@ -23,7 +34,7 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
     ...(input.session?.messages ?? []),
     { role: "user", content: input.userText }
   ];
-  const blocked = runInputGates(active, input.userText, steps);
+  const blocked = runInputGates(active, input.userText, trace);
   if (blocked) return blocked;
 
   const maxSteps = input.maxSteps ?? 6;
@@ -32,6 +43,7 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
   while (used < maxSteps) {
     used += 1;
     let turn;
+    const modelStart = trace.begin();
     try {
       turn = await input.model.complete({
         workerId: active.id,
@@ -40,22 +52,23 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
       });
     } catch (error) {
       const text = error instanceof Error ? error.message : "Model call failed.";
-      steps.push({ kind: "stop", workerId: active.id, detail: "error" });
-      return { ok: false, text, workerId: active.id, steps, stoppedBy: "error" };
+      trace.mark("stop", active.id, "error");
+      return trace.result({ ok: false, text, workerId: active.id, stoppedBy: "error" });
     }
 
-    steps.push({ kind: "model", workerId: active.id, detail: turn.text || "(tools)" });
+    trace.mark("model", active.id, turn.text || "(tools)", modelStart);
     const routes = turn.toolCalls.filter((call) => workerIdFromRoute(call.name));
     const calls = turn.toolCalls.filter((call) => !workerIdFromRoute(call.name));
     if (calls.length === 0 && routes.length === 0) {
-      return finish(active, turn.text || "", input, steps);
+      return finish(active, turn.text || "", input, trace);
     }
 
     history.push({ role: "assistant", content: turn.text, toolCalls: turn.toolCalls });
     const toolNotes: string[] = [];
     for (const call of calls) {
       const tool = (active.tools || []).find((item) => item.name === call.name);
-      const output = await runTool(tool, call);
+      const toolStart = trace.begin();
+      const output = await runToolSafely(tool, call);
       history.push({
         role: "tool",
         content: output,
@@ -63,25 +76,33 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
         name: call.name
       });
       toolNotes.push(call.name + ": " + output);
-      steps.push({ kind: "tool", workerId: active.id, detail: call.name + " -> " + output });
+      trace.mark("tool", active.id, call.name + " -> " + output, toolStart);
     }
 
     const route = routes[0];
     if (!route) continue;
     const targetId = workerIdFromRoute(route.name);
+    if (targetId && !(active.canRouteTo || []).includes(targetId)) {
+      trace.mark("stop", active.id, "refused route to " + targetId);
+      return trace.result({
+        ok: false,
+        text: "Route to " + targetId + " is not allowed from " + active.id + ".",
+        workerId: active.id,
+        stoppedBy: "error"
+      });
+    }
     const next = targetId ? byId.get(targetId) : undefined;
     if (!next || !targetId) {
-      steps.push({ kind: "stop", workerId: active.id, detail: "bad route" });
-      return {
+      trace.mark("stop", active.id, "bad route");
+      return trace.result({
         ok: false,
         text: "Unknown worker route.",
         workerId: active.id,
-        steps,
         stoppedBy: "error"
-      };
+      });
     }
 
-    steps.push({ kind: "route", workerId: active.id, detail: targetId });
+    trace.mark("route", active.id, targetId);
     history.push({
       role: "tool",
       content: "Switched to " + next.name + ".",
@@ -98,18 +119,17 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
     history.length = 0;
     history.push(...trimmed);
     active = next;
-    const nextBlock = runInputGates(active, input.userText, steps);
+    const nextBlock = runInputGates(active, input.userText, trace);
     if (nextBlock) return nextBlock;
   }
 
-  steps.push({ kind: "stop", workerId: active.id, detail: "maxSteps" });
-  return {
+  trace.mark("stop", active.id, "maxSteps");
+  return trace.result({
     ok: false,
     text: "Stopped: too many steps.",
     workerId: active.id,
-    steps,
     stoppedBy: "maxSteps"
-  };
+  });
 }
 
 function toolsFor(worker: Worker): ModelTool[] {
@@ -127,63 +147,46 @@ function toolsFor(worker: Worker): ModelTool[] {
   }
   return specs;
 }
-
-async function runTool(tool: ToolSpec | undefined, call: ToolCall): Promise<string> {
-  if (!tool) return "Unknown tool " + call.name + ".";
-  try {
-    return String(await tool.run(call.args));
-  } catch (error) {
-    return error instanceof Error ? error.message : "Tool failed.";
-  }
-}
-
-function runInputGates(worker: Worker, userText: string, steps: TraceStep[]): RunResult | null {
+function runInputGates(worker: Worker, userText: string, trace: Trace): RunResult | null {
   for (const gate of worker.inputGates || []) {
+    const gateStart = trace.begin();
     const hit = gate.check(userText);
-    steps.push({
-      kind: "gate",
-      workerId: worker.id,
-      detail: gate.name + ":" + (hit.allowed ? "pass" : "block")
-    });
+    trace.mark("gate", worker.id, gate.name + ":" + (hit.allowed ? "pass" : "block"), gateStart);
     if (!hit.allowed) {
-      return {
+      trace.mark("stop", worker.id, "gate");
+      return trace.result({
         ok: false,
         text: hit.reason || "Blocked.",
         workerId: worker.id,
-        steps,
         stoppedBy: "gate"
-      };
+      });
     }
   }
   return null;
 }
 
-function finish(worker: Worker, text: string, input: RunInput, steps: TraceStep[]): RunResult {
+function finish(worker: Worker, text: string, input: RunInput, trace: Trace): RunResult {
   for (const gate of worker.outputGates || []) {
+    const gateStart = trace.begin();
     const hit = gate.check(text);
-    steps.push({
-      kind: "gate",
-      workerId: worker.id,
-      detail: gate.name + ":" + (hit.allowed ? "pass" : "block")
-    });
+    trace.mark("gate", worker.id, gate.name + ":" + (hit.allowed ? "pass" : "block"), gateStart);
     if (!hit.allowed) {
-      steps.push({ kind: "stop", workerId: worker.id, detail: "gate" });
-      return {
+      trace.mark("stop", worker.id, "gate");
+      return trace.result({
         ok: false,
         text: hit.reason || "Blocked.",
         workerId: worker.id,
-        steps,
         stoppedBy: "gate"
-      };
+      });
     }
   }
   input.session?.add({ role: "user", content: input.userText });
   input.session?.add({ role: "assistant", content: text });
-  steps.push({ kind: "stop", workerId: worker.id, detail: "answer" });
-  return { ok: true, text, workerId: worker.id, steps, stoppedBy: "answer" };
+  trace.mark("stop", worker.id, "answer");
+  return trace.result({ ok: true, text, workerId: worker.id, stoppedBy: "answer" });
 }
 
-function fail(text: string, workerId: string, steps: TraceStep[]): RunResult {
-  steps.push({ kind: "stop", workerId, detail: "error" });
-  return { ok: false, text, workerId, steps, stoppedBy: "error" };
+function fail(text: string, workerId: string, trace: Trace): RunResult {
+  trace.mark("stop", workerId, "error");
+  return trace.result({ ok: false, text, workerId, stoppedBy: "error" });
 }

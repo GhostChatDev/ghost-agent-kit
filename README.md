@@ -11,8 +11,9 @@ This is our own code. The idea came from reading OpenAI's agent repos. No files 
 - **Worker**: name, instructions, tools, routes, and safety gates.
 - **Desk**: the list of workers, plus who starts.
 - **Run loop**: model, tool, route, repeat. Stops on an answer, a blocked gate, an error, or `maxSteps` (default 6).
-- **Session**: past turns are sent on the next run. Only the user text and the final answer are saved.
-- **Trace**: one line per model call, tool, route, gate, and stop.
+- **Session**: past turns are sent on the next run. Only the user text and the final answer are saved. In memory (`memorySession`) or in a JSON file (`fileSession`).
+- **Trace**: one line per model call, tool, route, gate, and stop, with time (`at`, `ms`). Every result has `runId` and `totalMs`. Save and load traces as JSON (`saveTrace`, `loadTrace`).
+- **Trace viewer**: `viewer/index.html` shows a run as a table in the browser.
 
 ## What this is not
 
@@ -24,8 +25,9 @@ This is our own code. The idea came from reading OpenAI's agent repos. No files 
 
 ```bash
 npm install
-npm test
-npm run build
+npm test          # fake-model tests, no key needed
+npm run build     # tsc -> dist/
+npm run check:clean   # clean-room check over src and dist
 ```
 
 Copy `.env.example` to `.env` only when you want a live model. Tests use a fake model. They need no key.
@@ -34,8 +36,10 @@ Copy `.env.example` to `.env` only when you want a live model. Tests use a fake 
 export OPENAI_BASE_URL="https://your-provider.example/v1"
 export OPENAI_API_KEY="your-key"
 export OPENAI_MODEL="your-model-id"
-npx tsx examples/triage.ts "add a hello tool"
+npm run live      # one real model call, prints the answer and the trace
 ```
+
+`npm run live` runs `examples/triage.ts` with tsx. It costs one call on your provider. Without the three env vars it exits with a clear message.
 
 `OPENAI_BASE_URL` can be any compatible host. The name is only the usual env name.
 
@@ -101,17 +105,40 @@ src/gates.ts      small gate helpers
 src/tools.ts      tool-call parsing
 src/handoff.ts    route names and history trim
 src/session.ts    in-memory session
+src/fileStore.ts  file session + saveTrace/loadTrace
+src/trace.ts      step log with time, runId, totalMs
 src/model.ts      chat API client
 src/runLoop.ts    the engine
 src/index.ts      public exports
-examples/         a two-worker desk
+examples/         a two-worker desk (npm run live)
 tests/            fake-model tests
+viewer/           trace page + sample trace
+scripts/          check:clean
 ```
 
-## Later
+## Public exports
 
-A trace page. More gates. A file session. Not in v0.1.
+`runLoop`, `memorySession`, `fileSession`, `saveTrace`, `loadTrace`, `openAiChat`, `blockIfBlank`, `blockIfIncludes`, `routeName`, `workerIdFromRoute`, plus the types (`Desk`, `Worker`, `ToolSpec`, `SafetyGate`, `Session`, `ChatMessage`, `ModelClient`, `RunInput`, `RunResult`, `TraceStep`).
+
+## File store
+
+```ts
+import { fileSession, saveTrace, loadTrace } from "ghost-agent-kit";
+
+const session = fileSession("data/chat.json");   // parent folder is created
+const file = saveTrace("data/traces", result);   // <runId>.json inside the folder
+const same = loadTrace("data/traces", result.runId); // deep-equal to result
+```
+
+Paths that would escape the folder (`..`, sub-folders, absolute or dot-prefixed names in the two-argument form) are refused. A broken file gives a clear error, not a crash.
+
+## Trace viewer
+
+Open `viewer/index.html` in a browser — from disk or served. Pick a trace JSON with the file picker, or tap "Load sample" (`viewer/sample-trace.json`, 8 steps). One row per step: kind, worker, detail, at, ms; `runId` and `totalMs` at the top. Works at phone width.
 
 ## License
 
 MIT. See `LICENSE`.
+
+---
+<img src="https://ghostchat.tech/icons/ghost-code-dev.png" width="20" height="20" alt="" align="top"> Built by [Ghost Code Dev](https://ghostchat.tech)
