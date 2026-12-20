@@ -1,11 +1,17 @@
 export type JsonMap = Record<string, unknown>;
 
+// Given to a tool when it runs. The signal fires when the tool times out:
+// a slow tool should listen to it and stop its work.
+export type ToolContext = {
+  signal: AbortSignal;
+};
+
 export type ToolSpec = {
   name: string;
   description: string;
   parameters: JsonMap;
   timeoutMs?: number;
-  run: (args: JsonMap) => string | Promise<string>;
+  run: (args: JsonMap, ctx: ToolContext) => string | Promise<string>;
 };
 
 export type GateHit = {
@@ -88,6 +94,8 @@ export type RunResult = {
 export type Session = {
   messages: ChatMessage[];
   add: (message: ChatMessage) => void;
+  // Optional: keep only the last `keep` messages (older ones are dropped for good).
+  trim?: (keep: number) => void;
 };
 
 export type RunInput = {
@@ -95,6 +103,8 @@ export type RunInput = {
   userText: string;
   model: ModelClient;
   maxSteps?: number;
+  // Past turns (one user + one answer) kept from the session. Default 20.
+  maxTurns?: number;
   session?: Session;
   now?: () => number;
 };

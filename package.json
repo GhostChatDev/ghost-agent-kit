@@ -15,6 +15,7 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
+    "bench": "tsx benchmark/run.ts",
     "live": "tsx examples/triage.ts",
     "check:clean": "node scripts/check-clean.mjs"
   },

@@ -1,0 +1,6 @@
+{
+  "id": "empty-answer-fails",
+  "userText": "hello there",
+  "turns": [{ "text": "   ", "toolCalls": [] }],
+  "expect": { "ok": false, "stoppedBy": "error", "workerId": "triage", "textIncludes": "empty answer" }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "direct-answer",
+  "userText": "hello there",
+  "turns": [{ "text": "Hi! How can I help?", "toolCalls": [] }],
+  "expect": { "ok": true, "stoppedBy": "answer", "workerId": "triage", "textIncludes": "Hi" }
+}

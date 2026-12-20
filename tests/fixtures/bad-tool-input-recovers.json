@@ -1,0 +1,11 @@
+{
+  "id": "bad-tool-input-recovers",
+  "userText": "write code",
+  "turns": [
+    { "text": "", "toolCalls": [{ "id": "1", "name": "route_to_coder", "args": {} }] },
+    { "text": "", "toolCalls": [{ "id": "2", "name": "echo", "args": {} }] },
+    { "text": "", "toolCalls": [{ "id": "3", "name": "echo", "args": { "text": "fixed" } }] },
+    { "text": "done echo:fixed", "toolCalls": [] }
+  ],
+  "expect": { "ok": true, "stoppedBy": "answer", "workerId": "coder", "textIncludes": "echo:fixed" }
+}
