@@ -85,13 +85,26 @@ function isRunResult(value: unknown): value is RunResult {
     typeof r.runId === "string" &&
     typeof r.totalMs === "number" &&
     Array.isArray(r.steps) &&
+    r.steps.every(isTraceStep) &&
     (r.stoppedBy === "answer" || r.stoppedBy === "gate" || r.stoppedBy === "maxSteps" || r.stoppedBy === "error")
   );
 }
 
+function isTraceStep(item: unknown): boolean {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  const s = item as { kind?: unknown; workerId?: unknown; detail?: unknown; at?: unknown; ms?: unknown };
+  return (
+    (s.kind === "model" || s.kind === "tool" || s.kind === "route" || s.kind === "gate" || s.kind === "stop") &&
+    typeof s.workerId === "string" &&
+    typeof s.detail === "string" &&
+    typeof s.at === "number" &&
+    typeof s.ms === "number"
+  );
+}
+
 function insideDir(dir: string, name: string): string {
-  // Only a plain file name: no sub-folders, no "..", no absolute paths.
-  if (!name || name === "." || name === ".." || /[\\/]/.test(name)) {
+  // Only a plain file name: no sub-folders, no dot-segments ("..", "..json"), no absolute paths.
+  if (!name || name.startsWith(".") || /[\\/]/.test(name)) {
     throw new Error("Refused path outside the folder: " + name);
   }
   const base = resolve(dir);
