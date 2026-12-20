@@ -5,34 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ghost-agent-kit — run trace</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f7fb; --panel: #ffffff; --line: #d3dae6; --text: #111827; --muted: #4b5567;
+    --accent: #0b6f86; --ok: #12763a; --bad: #b3261e; --warn: #8a5a00; --violet: #6d3fc0; --blue: #1d5fd0;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0f17; --panel: #121826; --line: #243049; --text: #e9eef7; --muted: #9aa7bd;
+      --accent: #4fd1e8; --ok: #4cc27a; --bad: #ff7a70; --warn: #f0b24a; --violet: #b69cff; --blue: #7ab0ff;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, sans-serif; max-width: 900px; }
-  h1 { font-size: 18px; margin: 0 0 12px; }
-  .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-  button, .pick { min-height: 44px; padding: 10px 14px; border: 1px solid #888; border-radius: 8px;
-    background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  body { margin: 0 auto; padding: 16px 16px 48px; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 880px; background: var(--bg); color: var(--text); }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, .pick:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .logo { width: 36px; height: 36px; border-radius: 8px; display: block; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; font: 700 16px var(--mono); text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  .badge { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .badge:hover { color: var(--text); border-color: var(--accent); }
+  @media (min-width: 560px) { .badge { margin-left: auto; } }
+  h1 { font: 700 24px/1.2 var(--mono); margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  button, .pick { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--text); font: 600 15px system-ui, sans-serif; cursor: pointer;
+    display: inline-flex; align-items: center; transition: border-color .15s; }
+  button:hover, .pick:hover { border-color: var(--accent); }
   input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; font-size: 14px; }
-  .meta b { font-weight: 600; }
-  .msg { padding: 10px 12px; border-radius: 8px; border: 1px solid #b00; color: #b00; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid #8884; vertical-align: top;
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+  .meta b { font-weight: 600; color: var(--text); }
+  .msg { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--bad); color: var(--bad); margin-bottom: 12px; }
+  .table-wrap { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; min-width: 520px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top;
     overflow-wrap: anywhere; word-break: break-word; }
-  th { font-weight: 600; }
-  col.c-kind { width: 17%; } col.c-worker { width: 16%; } col.c-detail { width: 43%; }
-  col.c-at { width: 12%; } col.c-ms { width: 12%; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .k-model { color: #3b82f6; } .k-tool { color: #16a34a; } .k-route { color: #a855f7; }
-  .k-gate { color: #d97706; } .k-stop { color: #dc2626; }
-  .empty { color: #888; padding: 12px 0; }
-  @media (max-width: 480px) { body { padding: 10px; } th, td { padding: 5px 3px; } table { font-size: 12px; } }
+  th { font-weight: 600; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  col.c-kind { width: 11%; } col.c-worker { width: 14%; } col.c-detail { width: 34%; }
+  col.c-at { width: 9%; } col.c-ms { width: 9%; } col.c-bar { width: 23%; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .k-model { color: var(--blue); } .k-tool { color: var(--ok); } .k-route { color: var(--violet); }
+  .k-gate { color: var(--warn); } .k-stop { color: var(--bad); }
+  td.k { font: 600 13px var(--mono); }
+  .track { display: block; height: 10px; border-radius: 999px; background: var(--line); position: relative; margin-top: 6px; }
+  .fill { position: absolute; top: 0; height: 10px; border-radius: 999px; background: var(--accent); min-width: 3px; }
+  .empty { color: var(--muted); padding: 12px 0; }
+  footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
-<a class="back" href="../">Back to ghost-agent-kit</a>
+<div class="topbar">
+  <img class="logo" src="https://ghostchat.tech/icons/ghost-code-dev.png" alt="Ghost Code logo" width="36" height="36" decoding="async">
+  <a class="back" href="../">← ghost-agent-kit</a>
+  <a class="badge" href="https://ghostchat.tech">Built by Ghost Code</a>
+</div>
 <h1>Run trace</h1>
+<p class="lead">See one agent run as a row per step: model call, tool, route, gate and stop, with timing. Your file stays in your browser.</p>
 <div class="bar">
   <label class="pick" for="file">Open trace JSON</label>
   <input id="file" type="file" accept=".json,application/json" aria-label="Open trace JSON file">
@@ -40,12 +74,15 @@
 </div>
 <div id="meta" class="meta" hidden></div>
 <div id="msg" class="msg" hidden></div>
-<table id="tbl" hidden>
-  <colgroup><col class="c-kind"><col class="c-worker"><col class="c-detail"><col class="c-at"><col class="c-ms"></colgroup>
-  <thead><tr><th>kind</th><th>worker</th><th>detail</th><th>at</th><th>ms</th></tr></thead>
+<div class="table-wrap" id="tbl" hidden>
+<table>
+  <colgroup><col class="c-kind"><col class="c-worker"><col class="c-detail"><col class="c-at"><col class="c-ms"><col class="c-bar"></colgroup>
+  <thead><tr><th scope="col">kind</th><th scope="col">worker</th><th scope="col">detail</th><th scope="col" class="num">at</th><th scope="col" class="num">ms</th><th scope="col">timeline</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
+</div>
 <p id="empty" class="empty">Open a trace JSON file, or load the sample.</p>
+<footer>Made for <a href="https://github.com/GhostChatDev/ghost-agent-kit">ghost-agent-kit</a> · <a href="https://ghostchat.tech">Built by Ghost Code</a></footer>
 <script id="embedded-sample" type="application/json">
 {"ok":true,"text":"Refund for order 1042 approved: $19.00 back to the card in 3-5 days.","workerId":"billing","stoppedBy":"answer","runId":"run-sample-001","totalMs":1840,"steps":[{"kind":"model","workerId":"triage","detail":"picked worker billing","at":0,"ms":420},{"kind":"route","workerId":"triage","detail":"billing","at":420,"ms":0},{"kind":"model","workerId":"billing","detail":"called lookup_order","at":420,"ms":380},{"kind":"tool","workerId":"billing","detail":"lookup_order -> order 1042, $19.00, paid","at":800,"ms":45},{"kind":"model","workerId":"billing","detail":"called refund","at":845,"ms":410},{"kind":"gate","workerId":"billing","detail":"refund over $100 needs approval (not hit)","at":1255,"ms":2},{"kind":"tool","workerId":"billing","detail":"refund -> ok, $19.00 to card","at":1257,"ms":60},{"kind":"stop","workerId":"billing","detail":"answer","at":1317,"ms":523}]}
 </script>
@@ -85,25 +122,48 @@ function show(trace) {
   $("msg").hidden = true;
   $("empty").hidden = true;
   const meta = $("meta");
+  let slowest = null;
+  const counts = {};
+  for (const s of trace.steps) {
+    counts[s.kind] = (counts[s.kind] || 0) + 1;
+    if (!slowest || s.ms > slowest.ms) slowest = s;
+  }
+  const kinds = KINDS.filter((k) => counts[k]).map((k) => counts[k] + " " + k).join(", ");
   meta.replaceChildren(
     metaItem("runId", trace.runId),
+    metaItem("steps", trace.steps.length + " steps" + (kinds ? " (" + kinds + ")" : "")),
     metaItem("totalMs", trace.totalMs),
     metaItem("ok", trace.ok),
-    metaItem("stoppedBy", trace.stoppedBy)
+    metaItem("stoppedBy", trace.stoppedBy),
+    metaItem("slowest", slowest ? slowest.kind + " · " + slowest.workerId + " · " + slowest.ms + " ms" : "none")
   );
   meta.hidden = false;
   const rows = $("rows");
   rows.replaceChildren();
+  const span = Math.max(trace.totalMs, 1);
   for (const s of trace.steps) {
     const tr = document.createElement("tr");
     const cells = [s.kind, s.workerId, s.detail, s.at, s.ms];
     cells.forEach((value, i) => {
       const td = document.createElement("td");
       td.textContent = String(value);
-      if (i === 0) td.className = "k-" + s.kind;
+      if (i === 0) td.className = "k k-" + s.kind;
       if (i >= 3) td.className = "num";
       tr.appendChild(td);
     });
+    // Timeline bar: where the step starts and how long it runs, as a share of the whole run.
+    const bar = document.createElement("td");
+    const track = document.createElement("span");
+    track.className = "track";
+    const fill = document.createElement("span");
+    fill.className = "fill";
+    const left = Math.min(Math.max(s.at / span, 0), 1) * 100;
+    const width = Math.min(Math.max(s.ms / span, 0), 1) * 100;
+    fill.style.left = left + "%";
+    fill.style.width = Math.min(width, 100 - left) + "%";
+    track.appendChild(fill);
+    bar.appendChild(track);
+    tr.appendChild(bar);
     rows.appendChild(tr);
   }
   $("tbl").hidden = false;
