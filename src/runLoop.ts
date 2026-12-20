@@ -1,5 +1,6 @@
 import { routeName, textOnly, workerIdFromRoute } from "./handoff.js";
 import { makeTrace, type Trace } from "./trace.js";
+import { turnCap } from "./session.js";
 import { runToolSafely } from "./tools.js";
 import type {
   ChatMessage,
@@ -30,8 +31,14 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
   }
 
   let active = start;
+  // Old turns are dropped when the run starts: at most maxTurns (default 20).
+  const keep = turnCap(input.maxTurns) * 2;
+  input.session?.trim?.(keep);
+  // Only the desk's own instructions are "system". A system message that comes
+  // from a saved session is never passed on to the model.
+  const past = (input.session?.messages ?? []).filter((message) => message.role !== "system");
   const history: ChatMessage[] = [
-    ...(input.session?.messages ?? []),
+    ...(keep === 0 ? [] : past.slice(-keep)),
     { role: "user", content: input.userText }
   ];
   const blocked = runInputGates(active, input.userText, trace);
@@ -166,6 +173,15 @@ function runInputGates(worker: Worker, userText: string, trace: Trace): RunResul
 }
 
 function finish(worker: Worker, text: string, input: RunInput, trace: Trace): RunResult {
+  if (text.trim().length === 0) {
+    trace.mark("stop", worker.id, "empty answer");
+    return trace.result({
+      ok: false,
+      text: "The model gave an empty answer.",
+      workerId: worker.id,
+      stoppedBy: "error"
+    });
+  }
   for (const gate of worker.outputGates || []) {
     const gateStart = trace.begin();
     const hit = gate.check(text);

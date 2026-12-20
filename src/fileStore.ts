@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
+import { dropOld } from "./session.js";
 import type { ChatMessage, RunResult, Session } from "./types.js";
 
 // A chat session that lives in one JSON file. Same shape as memorySession.
@@ -11,13 +12,26 @@ export function fileSession(path: string, name?: string): Session {
     throw new Error("Session path is empty.");
   }
   const file = name === undefined ? plainPath(path) : insideDir(path, name);
-  const messages = readMessages(file);
+  const loaded = readMessages(file);
+  const messages = loaded.messages;
+  // An old file is one JSON array. It is turned into one-message-per-line the
+  // first time we write to it. After that, add() only appends one line.
+  let needsRewrite = loaded.legacy;
+  const rewrite = () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, messages.map((m) => JSON.stringify(m) + "\n").join(""));
+    needsRewrite = false;
+  };
   return {
     messages,
     add(message) {
       messages.push(message);
+      if (needsRewrite) return rewrite();
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, JSON.stringify(messages, null, 2));
+      appendFileSync(file, JSON.stringify(message) + "\n");
+    },
+    trim(keep) {
+      if (dropOld(messages, keep)) rewrite();
     }
   };
 }
@@ -29,18 +43,25 @@ function plainPath(path: string): string {
   return path;
 }
 
-function readMessages(path: string): ChatMessage[] {
-  if (!existsSync(path)) return [];
+// The file is one message per line (JSON Lines). An old file that is a single
+// JSON array is still read.
+function readMessages(path: string): { messages: ChatMessage[]; legacy: boolean } {
+  if (!existsSync(path)) return { messages: [], legacy: false };
+  const broken = () => new Error("Session file is broken: " + path);
+  const raw = readFileSync(path, "utf8");
+  const legacy = raw.trimStart().startsWith("[");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    parsed = legacy
+      ? JSON.parse(raw)
+      : raw.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as unknown);
   } catch {
-    throw new Error("Session file is broken: " + path);
+    throw broken();
   }
   if (!Array.isArray(parsed) || !parsed.every(isChatMessage)) {
-    throw new Error("Session file is broken: " + path);
+    throw broken();
   }
-  return parsed as ChatMessage[];
+  return { messages: parsed as ChatMessage[], legacy };
 }
 
 function isChatMessage(item: unknown): boolean {
