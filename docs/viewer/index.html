@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ghost-agent-kit — run trace</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, sans-serif; max-width: 900px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  button, .pick { min-height: 44px; padding: 10px 14px; border: 1px solid #888; border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; font-size: 14px; }
+  .meta b { font-weight: 600; }
+  .msg { padding: 10px 12px; border-radius: 8px; border: 1px solid #b00; color: #b00; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid #8884; vertical-align: top;
+    overflow-wrap: anywhere; word-break: break-word; }
+  th { font-weight: 600; }
+  col.c-kind { width: 17%; } col.c-worker { width: 16%; } col.c-detail { width: 43%; }
+  col.c-at { width: 12%; } col.c-ms { width: 12%; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .k-model { color: #3b82f6; } .k-tool { color: #16a34a; } .k-route { color: #a855f7; }
+  .k-gate { color: #d97706; } .k-stop { color: #dc2626; }
+  .empty { color: #888; padding: 12px 0; }
+  @media (max-width: 480px) { body { padding: 10px; } th, td { padding: 5px 3px; } table { font-size: 12px; } }
+</style>
+</head>
+<body>
+<a class="back" href="../">Back to ghost-agent-kit</a>
+<h1>Run trace</h1>
+<div class="bar">
+  <label class="pick" for="file">Open trace JSON</label>
+  <input id="file" type="file" accept=".json,application/json" aria-label="Open trace JSON file">
+  <button id="sample" type="button">Load sample</button>
+</div>
+<div id="meta" class="meta" hidden></div>
+<div id="msg" class="msg" hidden></div>
+<table id="tbl" hidden>
+  <colgroup><col class="c-kind"><col class="c-worker"><col class="c-detail"><col class="c-at"><col class="c-ms"></colgroup>
+  <thead><tr><th>kind</th><th>worker</th><th>detail</th><th>at</th><th>ms</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p id="empty" class="empty">Open a trace JSON file, or load the sample.</p>
+<script id="embedded-sample" type="application/json">
+{"ok":true,"text":"Refund for order 1042 approved: $19.00 back to the card in 3-5 days.","workerId":"billing","stoppedBy":"answer","runId":"run-sample-001","totalMs":1840,"steps":[{"kind":"model","workerId":"triage","detail":"picked worker billing","at":0,"ms":420},{"kind":"route","workerId":"triage","detail":"billing","at":420,"ms":0},{"kind":"model","workerId":"billing","detail":"called lookup_order","at":420,"ms":380},{"kind":"tool","workerId":"billing","detail":"lookup_order -> order 1042, $19.00, paid","at":800,"ms":45},{"kind":"model","workerId":"billing","detail":"called refund","at":845,"ms":410},{"kind":"gate","workerId":"billing","detail":"refund over $100 needs approval (not hit)","at":1255,"ms":2},{"kind":"tool","workerId":"billing","detail":"refund -> ok, $19.00 to card","at":1257,"ms":60},{"kind":"stop","workerId":"billing","detail":"answer","at":1317,"ms":523}]}
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const KINDS = ["model", "tool", "route", "gate", "stop"];
+
+function fail(text) {
+  $("msg").textContent = text;
+  $("msg").hidden = false;
+  $("meta").hidden = true;
+  $("tbl").hidden = true;
+  $("empty").hidden = false;
+}
+
+function isTrace(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v)
+    && typeof v.runId === "string" && typeof v.totalMs === "number"
+    && Array.isArray(v.steps)
+    && v.steps.every((s) => s !== null && typeof s === "object"
+      && KINDS.includes(s.kind) && typeof s.workerId === "string"
+      && typeof s.detail === "string" && typeof s.at === "number" && typeof s.ms === "number");
+}
+
+function metaItem(label, value) {
+  const span = document.createElement("span");
+  const b = document.createElement("b");
+  b.textContent = label + ": ";
+  span.appendChild(b);
+  span.appendChild(document.createTextNode(String(value)));
+  return span;
+}
+
+function show(trace) {
+  if (!isTrace(trace)) { fail("This file is not a run trace (needs runId, totalMs and a steps array)."); return; }
+  $("msg").hidden = true;
+  $("empty").hidden = true;
+  const meta = $("meta");
+  meta.replaceChildren(
+    metaItem("runId", trace.runId),
+    metaItem("totalMs", trace.totalMs),
+    metaItem("ok", trace.ok),
+    metaItem("stoppedBy", trace.stoppedBy)
+  );
+  meta.hidden = false;
+  const rows = $("rows");
+  rows.replaceChildren();
+  for (const s of trace.steps) {
+    const tr = document.createElement("tr");
+    const cells = [s.kind, s.workerId, s.detail, s.at, s.ms];
+    cells.forEach((value, i) => {
+      const td = document.createElement("td");
+      td.textContent = String(value);
+      if (i === 0) td.className = "k-" + s.kind;
+      if (i >= 3) td.className = "num";
+      tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+  }
+  $("tbl").hidden = false;
+}
+
+function parse(text) {
+  let v;
+  try { v = JSON.parse(text); } catch { fail("This file is not valid JSON."); return; }
+  show(v);
+}
+
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try { parse(await f.text()); } catch { fail("Could not read the file."); }
+});
+
+$("sample").addEventListener("click", async () => {
+  // From disk (file://) fetch is blocked: use the sample embedded in this page.
+  if (location.protocol === "file:") {
+    parse($("embedded-sample").textContent);
+    return;
+  }
+  try {
+    const res = await fetch("sample-trace.json");
+    if (!res.ok) { parse($("embedded-sample").textContent); return; }
+    parse(await res.text());
+  } catch {
+    parse($("embedded-sample").textContent);
+  }
+});
+</script>
+</body>
+</html>
