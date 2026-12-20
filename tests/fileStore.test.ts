@@ -71,6 +71,19 @@ describe("file store", () => {
     expect(loadTrace(dir, "good-id")).toEqual(good);
   });
 
+  it("a session file with non-message entries is refused as broken", () => {
+    const dir = tempDir();
+    for (const junk of ["[1,2,3]", "[{}]", "[{\"role\":\"alien\",\"content\":\"x\"}]"]) {
+      const p = join(dir, "junk.json");
+      writeFileSync(p, junk);
+      expect(() => fileSession(p)).toThrow("Session file is broken: " + p);
+    }
+  });
+
+  it("an empty session path gives a clear error, not a raw file error", () => {
+    expect(() => fileSession("")).toThrow("Session path is empty");
+  });
+
   it("fileSession creates a missing parent folder before the first add", () => {
     const path = join(tempDir(), "data", "chat.json");
     const session = fileSession(path);

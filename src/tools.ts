@@ -34,6 +34,9 @@ export function checkToolInput(tool: ToolSpec, args: JsonMap): string | null {
   if (props && typeof props === "object") {
     for (const [key, schema] of Object.entries(props as JsonMap)) {
       if (args[key] === undefined || !schema || typeof schema !== "object") continue;
+      // null for an OPTIONAL field means "not sent"; for a required field it was
+      // already refused as missing above.
+      if (args[key] === null && !required.includes(key)) continue;
       const type = (schema as JsonMap).type;
       if (!typeOk(type, args[key])) {
         return "Invalid input for " + tool.name + ": field " + key + " must be " + describeType(type) + ".";

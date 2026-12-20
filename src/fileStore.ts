@@ -7,6 +7,9 @@ import type { ChatMessage, RunResult, Session } from "./types.js";
 // fileSession(path) refuses ".." in the path and creates the parent folder.
 // fileSession(dir, name) also locks the file inside dir.
 export function fileSession(path: string, name?: string): Session {
+  if (name === undefined && !path.trim()) {
+    throw new Error("Session path is empty.");
+  }
   const file = name === undefined ? plainPath(path) : insideDir(path, name);
   const messages = readMessages(file);
   return {
@@ -34,10 +37,17 @@ function readMessages(path: string): ChatMessage[] {
   } catch {
     throw new Error("Session file is broken: " + path);
   }
-  if (!Array.isArray(parsed)) {
+  if (!Array.isArray(parsed) || !parsed.every(isChatMessage)) {
     throw new Error("Session file is broken: " + path);
   }
   return parsed as ChatMessage[];
+}
+
+function isChatMessage(item: unknown): boolean {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  const m = item as { role?: unknown; content?: unknown };
+  if (typeof m.content !== "string") return false;
+  return m.role === "system" || m.role === "user" || m.role === "assistant" || m.role === "tool";
 }
 
 // Saves a run result as <runId>.json inside dir and reads it back equal.
