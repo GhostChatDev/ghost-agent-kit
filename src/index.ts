@@ -1,3 +1,4 @@
+export { fileSession, loadTrace, saveTrace } from "./fileStore.js";
 export { blockIfBlank, blockIfIncludes } from "./gates.js";
 export { routeName, workerIdFromRoute } from "./handoff.js";
 export { openAiChat } from "./model.js";
