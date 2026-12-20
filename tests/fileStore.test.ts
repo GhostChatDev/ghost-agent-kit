@@ -54,6 +54,20 @@ describe("file store", () => {
     expect(() => loadTrace(dir, "never-saved")).toThrow("Trace file is missing or broken");
   });
 
+  it("a trace file with valid JSON but the wrong shape is refused as broken", () => {
+    const dir = tempDir();
+    const result: RunResult = {
+      ok: true, text: "x", workerId: "w", steps: [], stoppedBy: "answer", runId: "shape-test", totalMs: 0
+    };
+    const file = saveTrace(dir, result);
+    for (const junk of ["null", "[]", "42", "{\"ok\":true}", "\"just a string\""]) {
+      writeFileSync(file, junk);
+      expect(() => loadTrace(dir, "shape-test")).toThrow("Trace file is missing or broken: " + file);
+    }
+    writeFileSync(file, JSON.stringify(result));
+    expect(loadTrace(dir, "shape-test")).toEqual(result);
+  });
+
   it("files stay in the given folder: a path with .. is refused", () => {
     const dir = tempDir();
     const result: RunResult = {

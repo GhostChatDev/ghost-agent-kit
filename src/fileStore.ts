@@ -69,7 +69,24 @@ export function loadTrace(dir: string, runId: string): RunResult {
   } catch {
     throw new Error("Trace file is missing or broken: " + file);
   }
-  return parsed as RunResult;
+  if (!isRunResult(parsed)) {
+    throw new Error("Trace file is missing or broken: " + file);
+  }
+  return parsed;
+}
+
+function isRunResult(value: unknown): value is RunResult {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const r = value as Partial<RunResult>;
+  return (
+    typeof r.ok === "boolean" &&
+    typeof r.text === "string" &&
+    typeof r.workerId === "string" &&
+    typeof r.runId === "string" &&
+    typeof r.totalMs === "number" &&
+    Array.isArray(r.steps) &&
+    (r.stoppedBy === "answer" || r.stoppedBy === "gate" || r.stoppedBy === "maxSteps" || r.stoppedBy === "error")
+  );
 }
 
 function insideDir(dir: string, name: string): string {
