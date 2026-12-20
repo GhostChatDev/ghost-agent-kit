@@ -1,11 +1,10 @@
 import { routeName, textOnly, workerIdFromRoute } from "./handoff.js";
+import { runToolSafely } from "./tools.js";
 import type {
   ChatMessage,
   ModelTool,
   RunInput,
   RunResult,
-  ToolCall,
-  ToolSpec,
   TraceStep,
   Worker
 } from "./types.js";
@@ -67,7 +66,7 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
     const toolNotes: string[] = [];
     for (const call of calls) {
       const tool = (active.tools || []).find((item) => item.name === call.name);
-      const output = await runTool(tool, call);
+      const output = await runToolSafely(tool, call);
       history.push({
         role: "tool",
         content: output,
@@ -148,15 +147,6 @@ function toolsFor(worker: Worker): ModelTool[] {
     });
   }
   return specs;
-}
-
-async function runTool(tool: ToolSpec | undefined, call: ToolCall): Promise<string> {
-  if (!tool) return "Unknown tool " + call.name + ".";
-  try {
-    return String(await tool.run(call.args));
-  } catch (error) {
-    return error instanceof Error ? error.message : "Tool failed.";
-  }
 }
 
 function runInputGates(worker: Worker, userText: string, steps: TraceStep[]): RunResult | null {

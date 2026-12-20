@@ -4,6 +4,7 @@ export type ToolSpec = {
   name: string;
   description: string;
   parameters: JsonMap;
+  timeoutMs?: number;
   run: (args: JsonMap) => string | Promise<string>;
 };
 
