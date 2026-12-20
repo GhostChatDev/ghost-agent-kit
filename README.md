@@ -1,3 +1,5 @@
+A small agent harness, built step by step by Ghost Code, with a fixed benchmark track (tagged v0.1) that measures Ghost Code itself.
+
 # ghost-agent-kit
 
 A small TypeScript kit for a team of AI workers.
@@ -95,7 +97,9 @@ On a route, the next worker sees user and assistant text only, plus a short note
 
 Input gates run on the original user text when a worker becomes active. Output gates run only on the final answer.
 
-The session you pass should hold earlier turns only. This run appends the new user line itself, then saves the final answer if the run succeeds.
+The session you pass should hold earlier turns only. This run appends the new user line itself, then saves the final answer if the run succeeds. `maxTurns` on `runLoop` caps past turns (user + answer pairs), default 20; use 0 for no past context. Old turns are trimmed when a run starts. Only desk instructions are sent as system messages.
+
+Tools receive `(args, { signal })`. The default timeout is 10 seconds; `timeoutMs` overrides it. A tool must listen to the signal (or pass it to `fetch`) to stop its work when cancelled.
 
 ## Layout
 
@@ -131,6 +135,14 @@ const same = loadTrace("data/traces", result.runId); // deep-equal to result
 ```
 
 Paths that would escape the folder (`..`, sub-folders, absolute or dot-prefixed names in the two-argument form) are refused. A broken file gives a clear error, not a crash.
+
+`fileSession` appends one JSON message per line. It compacts the file when old turns are trimmed. Legacy JSON-array session files still load and migrate on the next write.
+
+## Fixed benchmark track
+
+Run `npm run bench` to replay the checked-in answers in `tests/fixtures/` and write `benchmark/report.json`. Tests never generate fixture answers. Each run records pass/fail, steps (model calls), wall time in milliseconds, and score. A pass scores `1000 / steps` (rounded to 2 decimals); a failure scores 0, so 3 steps beat 6. Wall time is reported, not scored, because machine speed varies.
+
+This is a deterministic harness regression track, not a live model-quality test. The v0.1 tag is the baseline; keep fixture answers fixed when comparing later code.
 
 ## Trace viewer
 

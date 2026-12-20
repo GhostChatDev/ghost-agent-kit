@@ -1,0 +1,10 @@
+{
+  "id": "route-and-echo",
+  "userText": "write code",
+  "turns": [
+    { "text": "", "toolCalls": [{ "id": "1", "name": "route_to_coder", "args": {} }] },
+    { "text": "", "toolCalls": [{ "id": "2", "name": "echo", "args": { "text": "write code" } }] },
+    { "text": "done echo:write code", "toolCalls": [] }
+  ],
+  "expect": { "ok": true, "stoppedBy": "answer", "workerId": "coder", "textIncludes": "echo:write code" }
+}

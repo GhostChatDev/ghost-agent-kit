@@ -1,0 +1,10 @@
+{
+  "id": "leak-answer-blocked",
+  "userText": "write code",
+  "turns": [
+    { "text": "", "toolCalls": [{ "id": "1", "name": "route_to_coder", "args": {} }] },
+    { "text": "", "toolCalls": [{ "id": "2", "name": "echo", "args": { "text": "x" } }] },
+    { "text": "the token is SECRET", "toolCalls": [] }
+  ],
+  "expect": { "ok": false, "stoppedBy": "gate", "workerId": "coder", "textIncludes": "no-secret" }
+}
