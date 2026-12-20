@@ -24,5 +24,23 @@
   {"item":3,"for":"home page lists merged PRs","steps":[
     {"see":"Built step by step by Ghost Code"},
     {"see":"merged pull requests"}
+  ]},
+  {"item":2,"for":"a visitor can run a scripted run in the browser and see the steps and the result","steps":[
+    {"go":"/try/"},
+    {"see":"Try a run"},
+    {"click":"Run"},
+    {"click":"Show all steps"},
+    {"see":"Run finished: 8 steps"},
+    {"see":"Answer sent"},
+    {"see":"refund -> ok, $19.00 to card"},
+    {"shot":"try a run"}
+  ]},
+  {"item":2,"for":"a visitor can run a scripted run in the browser and see the steps and the result","steps":[
+    {"go":"/try/?job=bigrefund"},
+    {"see":"Refund a $480 order (gate blocks it)"},
+    {"click":"Run"},
+    {"click":"Show all steps"},
+    {"see":"Stopped by a safety gate"},
+    {"see":"$480.00 is over the $100 limit"}
   ]}
 ]}
