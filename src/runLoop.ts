@@ -146,7 +146,6 @@ function runInputGates(worker: Worker, userText: string, steps: TraceStep[]): Ru
       detail: gate.name + ":" + (hit.allowed ? "pass" : "block")
     });
     if (!hit.allowed) {
-      steps.push({ kind: "stop", workerId: worker.id, detail: "gate" });
       return {
         ok: false,
         text: hit.reason || "Blocked.",
