@@ -14,7 +14,9 @@
   "files": ["dist"],
   "scripts": {
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "live": "tsx examples/triage.ts",
+    "check:clean": "node scripts/check-clean.mjs"
   },
   "engines": {
     "node": ">=20"
