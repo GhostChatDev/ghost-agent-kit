@@ -8,13 +8,13 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f6f7f9; --panel: #ffffff; --line: #d5d9e0; --text: #14171c; --muted: #4a525e;
-    --accent: #1f5fd1; --accent-text: #ffffff; --ok: #12763a; --bad: #b3261e;
+    --bg: #f5f7fb; --panel: #ffffff; --line: #d3dae6; --text: #111827; --muted: #4b5567;
+    --accent: #0b6f86; --accent-text: #ffffff; --ok: #12763a; --bad: #b3261e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1216; --panel: #171b21; --line: #2c333d; --text: #e8ebef; --muted: #a3acb8;
-      --accent: #6ea2ff; --accent-text: #0b0e12; --ok: #4cc27a; --bad: #ff7a70;
+      --bg: #0b0f17; --panel: #121826; --line: #243049; --text: #e9eef7; --muted: #9aa7bd;
+      --accent: #4fd1e8; --accent-text: #04121a; --ok: #4cc27a; --bad: #ff7a70;
     }
   }
   * { box-sizing: border-box; }
@@ -23,7 +23,12 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
   header { padding: 8px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-  h1 { font-size: 28px; margin: 0 0 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  h1 { font-size: 28px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 10px; }
+  .logo { width: 36px; height: 36px; border-radius: 8px; display: block; }
+  .badge { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .badge:hover { color: var(--text); }
   h2 { font-size: 19px; margin: 28px 0 8px; }
   p { margin: 0 0 10px; }
   .lead { color: var(--muted); font-size: 17px; margin-bottom: 16px; }
@@ -47,15 +52,58 @@
   .viewer-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px;
     border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; font-weight: 600; }
   footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  main { max-width: 880px; }
+  .title-row .badge { transition: color .15s, border-color .15s; }
+  @media (min-width: 560px) { .title-row .badge { margin-left: auto; } }
+  section ul { list-style: none; padding-left: 0; }
+  section li a { display: block; }
+  .badge:hover, .viewer-link:hover, .btn:hover { border-color: var(--accent); }
+  .hero-title { font: 700 30px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 20px 0 10px; }
+  .trace { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0 0;
+    font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .trace li { margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); }
+  .trace li.end { color: var(--ok); border-color: var(--ok); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } .hero-title { font-size: 36px; } }
+  .card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px; }
+  .card h3 { font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 4px; color: var(--accent); }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  th { color: var(--muted); font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--panel); color: var(--text); font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .btn:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .msg { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .msg.error { color: var(--bad); }
+  .cta, .viewer-link, .btn { transition: border-color .15s, filter .15s; }
+  .cta:hover { filter: brightness(1.1); }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>ghost-agent-kit</h1>
-    <p class="lead">A small TypeScript kit for a team of AI workers: tools, handoff between workers, safety gates and a step log, on any OpenAI-compatible chat API.</p>
+    <div class="title-row">
+      <img class="logo" src="https://ghostchat.tech/icons/ghost-code-dev.png" alt="Ghost Code logo" width="36" height="36" decoding="async">
+      <h1>ghost-agent-kit</h1>
+      <a class="badge" href="https://ghostchat.tech">Built by Ghost Code</a>
+    </div>
+    <p class="hero-title">A team of AI workers, in one small kit.</p>
+    <p class="lead">Tools, handoff between workers, safety gates and a step log, on any OpenAI-compatible chat API. Benchmark your own agent and compare it with the baseline.</p>
     <a class="cta" href="https://ghostchat.tech">Try Ghost Code</a>
+    <ol class="trace" aria-label="One run, step by step">
+      <li>model</li><li>tool</li><li>route</li><li>gate</li><li class="end">stop ✓</li>
+    </ol>
   </header>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <div class="grid">
+      <div class="card"><h3>Tools</h3><p>Workers call your functions with checked input. Bad input comes back as an error the model can fix.</p></div>
+      <div class="card"><h3>Handoff</h3><p>A worker routes the job to the right teammate on the desk.</p></div>
+      <div class="card"><h3>Safety gates</h3><p>Answers are checked before they leave, so a secret or a bad reply is blocked.</p></div>
+      <div class="card"><h3>Step log</h3><p>Every model call, tool, route and gate is logged with timing. Open it in the trace viewer.</p></div>
+    </div>
+  </section>
 
   <section aria-labelledby="built">
     <h2 id="built">Built step by step by Ghost Code</h2>
@@ -84,7 +132,7 @@ npm run live</code></pre>
 
   <section aria-labelledby="bench">
     <h2 id="bench">Latest benchmark report</h2>
-    <p>Frozen model answers in, same result out. A pass scores 1000 / steps, so fewer steps score higher. Track <span id="bench-version">v0.1</span>.</p>
+    <p>Frozen model answers in, same result out. A pass scores 1000 / steps, so fewer steps score higher. Track <span id="bench-version">–</span>.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">Fixture</th><th scope="col">Result</th><th scope="col" class="num">Steps</th><th scope="col" class="num">ms</th><th scope="col" class="num">Score</th></tr></thead>
@@ -93,6 +141,25 @@ npm run live</code></pre>
     </div>
     <p class="sum" id="bench-sum"></p>
     <p><a href="https://github.com/GhostChatDev/ghost-agent-kit/blob/main/benchmark/report.json">Raw benchmark/report.json</a></p>
+  </section>
+
+  <section aria-labelledby="compare">
+    <h2 id="compare">Compare your agent</h2>
+    <p>Your own model answers the same 5 tests for real (you pay your own provider). Then open the file here. It stays in your browser: nothing is uploaded.</p>
+    <pre><code>export OPENAI_BASE_URL="https://your-provider.example/v1"
+export OPENAI_API_KEY="your-key"
+export OPENAI_MODEL="your-model-id"
+npm run bench -- --live --agent "My Agent"   # writes benchmark/report-my-agent.json</code></pre>
+    <label class="btn" for="compare-file">Open your report.json
+      <input class="file-input" id="compare-file" type="file" accept=".json,application/json">
+    </label>
+    <p class="msg" id="compare-msg" role="status">No report opened yet.</p>
+    <div class="table-wrap" id="compare-wrap" hidden>
+      <table>
+        <thead><tr><th scope="col">Fixture</th><th scope="col" class="num" id="compare-base-head">Baseline</th><th scope="col" class="num" id="compare-you-head">You</th></tr></thead>
+        <tbody id="compare-rows"></tbody>
+      </table>
+    </div>
   </section>
 
   <section aria-labelledby="trace">
@@ -106,8 +173,11 @@ npm run live</code></pre>
 <script>
 "use strict";
 // report.json is written next to this page by `npm run bench` (a copy of benchmark/report.json).
+var baseline = null;
 function showReport(r) {
+  baseline = r;
   var rows = document.getElementById("bench-rows");
+  rows.textContent = "";
   r.runs.forEach(function (run) {
     var tr = document.createElement("tr");
     var cells = [run.id, run.pass ? "✓ pass" : "✗ fail", run.steps, run.wallMs, run.score];
@@ -120,7 +190,7 @@ function showReport(r) {
     });
     rows.appendChild(tr);
   });
-  document.getElementById("bench-version").textContent = r.version;
+  document.getElementById("bench-version").textContent = r.version ? String(r.version) : "unknown";
   document.getElementById("bench-sum").textContent =
     "Passed " + r.passed + " of " + r.runs.length + " · total score " + r.totalScore;
 }
@@ -128,9 +198,72 @@ fetch("report.json")
   .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
   .then(showReport)
   .catch(function () {
+    document.getElementById("bench-version").textContent = "unknown";
     document.getElementById("bench-rows").innerHTML =
       '<tr><td colspan="5">Could not load report.json. Open the raw report link below.</td></tr>';
   });
+
+// Compare panel: a report the visitor picks, next to the baseline, by fixture id.
+function isReport(r) {
+  return r && typeof r === "object" && Array.isArray(r.runs) && r.runs.every(function (x) {
+    return x && typeof x.id === "string" && typeof x.score === "number";
+  });
+}
+function cellText(run) {
+  if (!run) return "–";
+  return (run.pass ? "✓ " : "✗ ") + run.score;
+}
+function showCompare(mine) {
+  var msg = document.getElementById("compare-msg");
+  if (!baseline) {
+    msg.className = "msg error";
+    msg.textContent = "The baseline report hasn't loaded, so there is nothing to compare with yet. Reload the page and try again.";
+    document.getElementById("compare-wrap").hidden = true;
+    return;
+  }
+  var base = baseline;
+  var ids = [];
+  base.runs.concat(mine.runs).forEach(function (x) { if (ids.indexOf(x.id) < 0) ids.push(x.id); });
+  var find = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };
+  var rows = document.getElementById("compare-rows");
+  rows.textContent = "";
+  ids.forEach(function (id) {
+    var tr = document.createElement("tr");
+    [id, cellText(find(base.runs, id)), cellText(find(mine.runs, id))].forEach(function (v, i) {
+      var td = document.createElement("td");
+      td.textContent = v;
+      if (i > 0) td.className = "num";
+      tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+  });
+  var name = mine.agent ? String(mine.agent) : "Your agent";
+  document.getElementById("compare-base-head").textContent = base.agent ? String(base.agent) : "Baseline";
+  document.getElementById("compare-you-head").textContent = name;
+  var yours = mine.runs.reduce(function (s, x) { return s + x.score; }, 0);
+  msg.className = "msg";
+  msg.textContent = name + ": total score " + Math.round(yours * 100) / 100 +
+    " · baseline " + base.totalScore + (mine.version && base.version && mine.version !== base.version
+      ? " · note: track " + mine.version + " vs " + base.version : "");
+  document.getElementById("compare-wrap").hidden = false;
+}
+document.getElementById("compare-file").addEventListener("change", function (e) {
+  var input = e.target;
+  var file = input.files && input.files[0];
+  var msg = document.getElementById("compare-msg");
+  if (!file) return;
+  // Clear the picker so choosing the same (rewritten) file again fires change again.
+  input.value = "";
+  file.text().then(function (text) {
+    var data = JSON.parse(text);
+    if (!isReport(data)) throw new Error("not a report");
+    showCompare(data);
+  }).catch(function () {
+    msg.className = "msg error";
+    msg.textContent = "That file isn't a benchmark report. Pick a report.json made by npm run bench.";
+    document.getElementById("compare-wrap").hidden = true;
+  });
+});
 </script>
 </body>
 </html>
