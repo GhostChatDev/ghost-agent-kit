@@ -88,7 +88,7 @@ npm run live</code></pre>
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">Fixture</th><th scope="col">Result</th><th scope="col" class="num">Steps</th><th scope="col" class="num">ms</th><th scope="col" class="num">Score</th></tr></thead>
-        <tbody id="bench-rows"></tbody>
+        <tbody id="bench-rows"><tr><td colspan="5">Loading…</td></tr></tbody>
       </table>
     </div>
     <p class="sum" id="bench-sum"></p>
@@ -103,13 +103,10 @@ npm run live</code></pre>
 
   <footer>MIT license · <a href="https://github.com/GhostChatDev/ghost-agent-kit">Source on GitHub</a></footer>
 </main>
-<script id="bench-data" type="application/json">
-{"version":"v0.1","runs":[{"id":"bad-tool-input-recovers","pass":true,"steps":4,"wallMs":2,"score":250,"note":"ok"},{"id":"direct-answer","pass":true,"steps":1,"wallMs":0,"score":1000,"note":"ok"},{"id":"empty-answer-fails","pass":true,"steps":1,"wallMs":0,"score":1000,"note":"ok"},{"id":"leak-answer-blocked","pass":true,"steps":3,"wallMs":1,"score":333.33,"note":"ok"},{"id":"route-and-echo","pass":true,"steps":3,"wallMs":0,"score":333.33,"note":"ok"}],"passed":5,"totalScore":2916.66}
-</script>
 <script>
 "use strict";
-(function () {
-  var r = JSON.parse(document.getElementById("bench-data").textContent);
+// report.json is written next to this page by `npm run bench` (a copy of benchmark/report.json).
+function showReport(r) {
   var rows = document.getElementById("bench-rows");
   r.runs.forEach(function (run) {
     var tr = document.createElement("tr");
@@ -126,7 +123,14 @@ npm run live</code></pre>
   document.getElementById("bench-version").textContent = r.version;
   document.getElementById("bench-sum").textContent =
     "Passed " + r.passed + " of " + r.runs.length + " · total score " + r.totalScore;
-})();
+}
+fetch("report.json")
+  .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+  .then(showReport)
+  .catch(function () {
+    document.getElementById("bench-rows").innerHTML =
+      '<tr><td colspan="5">Could not load report.json. Open the raw report link below.</td></tr>';
+  });
 </script>
 </body>
 </html>

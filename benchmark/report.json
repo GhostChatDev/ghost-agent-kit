@@ -29,7 +29,7 @@
       "id": "leak-answer-blocked",
       "pass": true,
       "steps": 3,
-      "wallMs": 1,
+      "wallMs": 0,
       "score": 333.33,
       "note": "ok"
     },
