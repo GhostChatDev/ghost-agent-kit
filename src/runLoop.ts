@@ -13,6 +13,18 @@ import type {
 export async function runLoop(input: RunInput): Promise<RunResult> {
   const byId = new Map(input.desk.workers.map((worker) => [worker.id, worker]));
   const steps: TraceStep[] = [];
+  if (byId.size !== input.desk.workers.length) {
+    const seen = new Set<string>();
+    const dup = input.desk.workers.find((worker) => seen.has(worker.id) || !seen.add(worker.id));
+    return fail("Duplicate worker id " + (dup?.id ?? "?"), input.desk.startId, steps);
+  }
+  for (const worker of input.desk.workers) {
+    for (const id of worker.canRouteTo || []) {
+      if (!byId.has(id)) {
+        return fail("Worker " + worker.id + " routes to missing worker " + id, worker.id, steps);
+      }
+    }
+  }
   const start = byId.get(input.desk.startId);
   if (!start) {
     return fail("Missing worker " + input.desk.startId, input.desk.startId, steps);
@@ -69,6 +81,16 @@ export async function runLoop(input: RunInput): Promise<RunResult> {
     const route = routes[0];
     if (!route) continue;
     const targetId = workerIdFromRoute(route.name);
+    if (targetId && !(active.canRouteTo || []).includes(targetId)) {
+      steps.push({ kind: "stop", workerId: active.id, detail: "refused route to " + targetId });
+      return {
+        ok: false,
+        text: "Route to " + targetId + " is not allowed from " + active.id + ".",
+        workerId: active.id,
+        steps,
+        stoppedBy: "error"
+      };
+    }
     const next = targetId ? byId.get(targetId) : undefined;
     if (!next || !targetId) {
       steps.push({ kind: "stop", workerId: active.id, detail: "bad route" });
