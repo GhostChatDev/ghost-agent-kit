@@ -44,6 +44,9 @@
   <tbody id="rows"></tbody>
 </table>
 <p id="empty" class="empty">Open a trace JSON file, or load the sample.</p>
+<script id="embedded-sample" type="application/json">
+{"ok":true,"text":"Refund for order 1042 approved: $19.00 back to the card in 3-5 days.","workerId":"billing","stoppedBy":"answer","runId":"run-sample-001","totalMs":1840,"steps":[{"kind":"model","workerId":"triage","detail":"picked worker billing","at":0,"ms":420},{"kind":"route","workerId":"triage","detail":"billing","at":420,"ms":0},{"kind":"model","workerId":"billing","detail":"called lookup_order","at":420,"ms":380},{"kind":"tool","workerId":"billing","detail":"lookup_order -> order 1042, $19.00, paid","at":800,"ms":45},{"kind":"model","workerId":"billing","detail":"called refund","at":845,"ms":410},{"kind":"gate","workerId":"billing","detail":"refund over $100 needs approval (not hit)","at":1255,"ms":2},{"kind":"tool","workerId":"billing","detail":"refund -> ok, $19.00 to card","at":1257,"ms":60},{"kind":"stop","workerId":"billing","detail":"answer","at":1317,"ms":523}]}
+</script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -117,12 +120,17 @@ $("file").addEventListener("change", async (e) => {
 });
 
 $("sample").addEventListener("click", async () => {
+  // From disk (file://) fetch is blocked: use the sample embedded in this page.
+  if (location.protocol === "file:") {
+    parse($("embedded-sample").textContent);
+    return;
+  }
   try {
     const res = await fetch("sample-trace.json");
-    if (!res.ok) { fail("Could not load sample-trace.json (HTTP " + res.status + "). Open it with the file picker instead."); return; }
+    if (!res.ok) { parse($("embedded-sample").textContent); return; }
     parse(await res.text());
   } catch {
-    fail("Could not fetch sample-trace.json (opened from disk?). Open it with the file picker instead.");
+    parse($("embedded-sample").textContent);
   }
 });
 </script>
