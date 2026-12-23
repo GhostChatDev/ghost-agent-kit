@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `completebuildplan.md`: the plan for 0.2.0, 12 steps, each with a check.
+
 ## 0.1.0
 
 First release.

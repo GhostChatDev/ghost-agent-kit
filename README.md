@@ -118,6 +118,8 @@ examples/         a two-worker desk (npm run live)
 tests/            fake-model tests
 viewer/           trace page + sample trace
 scripts/          check:clean
+plan.md           the first plan, for 0.1.0 (built)
+completebuildplan.md  what comes next: 12 steps to 0.2.0
 ```
 
 ## Public exports
